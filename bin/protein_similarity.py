@@ -33,17 +33,21 @@ TYPE_MEASURE = {"gic": "GIC", "resnikbma": "Sim_Resnik_1999"}
 
 
 def r_round4(x):
-    """R's round(x, 4) (R >= 4.0): the representable 4-decimal value closest to the exact binary x.
+    """R's round(x, 4) (R >= 4.0, src/nmath/fround.c).
 
-    numpy's round scales by 10**4 first, which can move values lying next to a half-way point to the
-    other side. Those few values are recomputed with Python's round, which works on the exact value.
+    Takes the 4-decimal candidates below and above x and returns the closer one; when both are
+    equally close in double arithmetic, the one with an even last digit. numpy's round (scale,
+    rint, unscale) and Python's round (exact binary value) both differ from it on such ties, e.g.
+    R rounds 0.44375 to 0.4438 and 0.55625 to 0.5562.
     """
-    y = np.round(x, 4)
-    scaled = x * 1e4
-    near_half = np.abs(scaled - np.floor(scaled) - 0.5) < 1e-6
-    for idx in zip(*np.nonzero(near_half)):
-        y[idx] = round(float(x[idx]), 4)
-    return y
+    x = np.asarray(x, dtype=np.float64)
+    x10 = 1e4 * x
+    i10 = np.floor(x10)
+    xd = i10 / 1e4
+    xu = np.ceil(x10) / 1e4
+    du = xu - x
+    dd = x - xd
+    return np.where((du < dd) | ((du == dd) & (np.fmod(i10, 2) == 1)), xu, xd)
 
 
 def load_inputs(args):
