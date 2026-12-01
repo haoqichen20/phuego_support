@@ -5,7 +5,7 @@ Compute the similarity rows (gic, resnikbma, consensus) of a chunk of proteins a
 */
 process PROTEIN_SIMILARITY {
     tag "chunk ${chunk_id}"
-    label 'process_medium'
+    label 'process_high_memory'
     container 'community.wave.seqera.io/library/bioconductor-simona_r-base_python_numpy_pruned:5a5409282f25a33b'
 
     input:

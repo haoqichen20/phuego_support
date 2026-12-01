@@ -5,7 +5,7 @@ Weight the reference and random networks with one similarity type (raw and norma
 */
 process WRITE_NETWORK_WEIGHTS {
     tag "${semsim_type}"
-    label 'process_medium'
+    label 'process_high_memory'
     container 'community.wave.seqera.io/library/bioconductor-simona_r-base_python_numpy_pruned:5a5409282f25a33b'
 
     input:
