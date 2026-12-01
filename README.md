@@ -49,13 +49,19 @@ Leave out `--network` and the reference network is built from IntAct (MI score o
 nextflow run jvfe/phuego_support -profile singularity,slurm --outdir support_data_new
 ```
 
-To pin the input releases, or to work offline, pass local copies:
+#### Restricted or no internet access
 
-- `--intact_file intact-micluster.zip`
-- `--omnipath_enzsub_file enzsub.tsv`
-- `--reviewed_proteins_file reviewed.txt`
-- `--go_obo go-basic.obo`
-- `--go_annotation goa_human.gaf.gz`
+By default the pipeline downloads these public references at run time. Each one can be replaced by a local copy, for example one downloaded elsewhere and transferred, or taken from an internal mirror:
+
+| Reference | Parameter | Public source |
+|---|---|---|
+| IntAct interactions | `--intact_file intact-micluster.zip` | `https://ftp.ebi.ac.uk/pub/databases/intact/current/psimitab/intact-micluster.zip` |
+| OmniPath kinase-substrate interactions | `--omnipath_enzsub_file enzsub.tsv` | `https://omnipathdb.org/enzsub?genesymbols=no&organisms=9606&types=phosphorylation` |
+| Reviewed (Swiss-Prot) proteins | `--reviewed_proteins_file reviewed.txt` | `https://rest.uniprot.org/uniprotkb/stream?query=organism_id:9606+AND+reviewed:true&format=list` |
+| GO ontology | `--go_obo go-basic.obo` | `https://release.geneontology.org/2025-07-22/ontology/go-basic.obo` |
+| GO annotation | `--go_annotation goa_human.gaf.gz` | `https://release.geneontology.org/2025-07-22/annotations/goa_human.gaf.gz` |
+
+Local copies also pin the releases you use. The container images (`community.wave.seqera.io/library/...`, listed in the `modules/` files) can be pulled once and copied to an internal registry or a Singularity cache (`singularity.cacheDir`). The nf-schema plugin can be installed beforehand so that the pipeline can run with `NXF_OFFLINE=true`.
 
 ### Bring your own data
 
