@@ -25,13 +25,13 @@ The pipeline can:
 nextflow run jvfe/phuego_support -profile test,docker --outdir results_test
 ```
 
-This runs a toy network with 10 random networks and the GO release used for support_data_045. It downloads about 45 MB and takes a few minutes. The output goes to `results_test/support_data`.
+This runs a toy network with 10 random networks. It downloads about 45 MB of GO data and takes a few minutes.
 
 ## Usage
 
 ### Recreate support_data_045
 
-The 045 similarities were computed with [simona](https://bioconductor.org/packages/simona/) from a GO DAG and protein annotations saved as `go_dag.rds` and `gene_annotations.rds`. With those objects and the 045 networks, the pipeline reproduces the 045 files exactly:
+Pass the 045 networks and the GO objects it was built with (`go_dag.rds` and `gene_annotations.rds`):
 
 ```bash
 nextflow run jvfe/phuego_support -profile singularity,slurm \
@@ -41,18 +41,9 @@ nextflow run jvfe/phuego_support -profile singularity,slurm \
     --outdir support_data_045_rebuilt
 ```
 
-The two `.rds` files aren't distributed with the pipeline.
-
 ### Build a new dataset from public data
 
-Leave out `--network` and the reference network is built in four steps:
-
-1. human-human IntAct interactions with an intact-miscore of at least 0.45;
-2. plus the OmniPath kinase-substrate interactions;
-3. restricted to Swiss-Prot proteins;
-4. keeping the largest connected component.
-
-Then 1,000 random networks are drawn, and the similarities are computed from GO and GOA release 2025-07-22:
+Leave out `--network` and the reference network is built from IntAct (MI score of at least 0.45) and OmniPath kinase-substrate interactions. The pipeline then draws 1,000 random networks and computes the similarities from GO and GOA:
 
 ```bash
 nextflow run jvfe/phuego_support -profile singularity,slurm --outdir support_data_new
@@ -85,23 +76,13 @@ nextflow run jvfe/phuego_support -profile singularity --network my_network.tsv \
     --outdir support_data_sml
 ```
 
-## How the similarities are computed (simona engine)
+## Similarity types
 
-The engine follows Thodoris Koutsandreas's scripts for support_data_045:
+- **gic:** graph information content similarity.
+- **resnikbma:** best-match average of Resnik similarity.
+- **consensus:** the mean of seven measures, gic and resnikbma included.
 
-- **GO DAG and IC:** GO from an OBO file, with the `is_a` and `part_of` relations. The information content is `IC_annotation`, computed over every annotated protein.
-- **Term sets:** each protein keeps its most specific GO terms.
-- **resnikbma:** the best-match average of `Sim_Resnik_1999`.
-- **gic:** the summed IC of the shared terms over the summed IC of all terms, after adding every ancestor to both term sets.
-- **consensus:** the mean of 7 values: the best-match average of `Sim_Resnik_1999`, `Sim_SimIC_2010`, `Sim_XGraSM_2013`, `Sim_AIC_2014`, `Sim_GOGO_2018` and `Sim_Ancestor`, plus gic.
-- **Rounding:** every value is rounded to 4 decimals. A protein's similarity with itself is 1.
-
-The original scripts ran simona's `group_sim` once per protein pair. Here each term-versus-term matrix is computed once, and the best-match and GIC steps run vectorised over chunks of proteins. The results are identical, including two simona details that are reproduced:
-
-- Resnik is normalised by the largest IC in each pair;
-- XGraSM treats a GO term shared by both proteins differently.
-
-**Edge weights:** an edge's raw weight is the pair's similarity. Its normalised weight is `raw / sqrt(degree_a * degree_b)`.
+All three are computed with [simona](https://bioconductor.org/packages/simona/) from the GO terms of each protein. An edge's weight is its similarity divided by `sqrt(degree_a * degree_b)`.
 
 ## Output
 
@@ -117,7 +98,7 @@ The original scripts ran simona's `group_sim` once per protein pair. Here each t
 
 ## Resources
 
-The heavy steps are the term matrices: one task per measure, needing memory of about 8 × (number of terms)² bytes, roughly 3 GB per measure for the human network. The protein-similarity chunks are lighter. Adjust the `process_*` labels in `conf/base.config`, or pass a site config with `-c`.
+A full human dataset needs a cluster: the GO term similarity steps use several GB of memory each. Adjust the `process_*` labels in `conf/base.config`, or pass a site config with `-c`.
 
 ## Tests
 
