@@ -2,7 +2,7 @@ nextflow.enable.types = true
 
 /*
 Build the annotated GO DAG from an OBO file and an annotation file (GAF or uniprot_id/go_id TSV),
-or load prebuilt simona objects, and export each network protein's GO term sets and the IC table.
+and export each network protein's GO term sets and the IC table.
 */
 process PREPARE_GO_ANNOTATIONS {
     label 'process_medium'
@@ -10,15 +10,9 @@ process PREPARE_GO_ANNOTATIONS {
 
     input:
     network: Path
-    go_obo: Path?
-    go_annotation: Path?
-    go_dag_rds: Path?
-    gene_annotations_rds: Path?
+    go_obo: Path
+    go_annotation: Path
     taxon: String
-
-    stage:
-    stageAs go_dag_rds, 'prebuilt/go_dag.rds'
-    stageAs gene_annotations_rds, 'prebuilt/gene_annotations.rds'
 
     output:
     go_dag: Path = file('go_dag.rds')
@@ -30,11 +24,8 @@ process PREPARE_GO_ANNOTATIONS {
     tuple('simona', eval('Rscript -e "cat(as.character(packageVersion(\'simona\')))"')) >> 'versions'
 
     script:
-    def go_args = go_dag_rds
-        ? "--go-dag-rds ${go_dag_rds} --gene-annotations-rds ${gene_annotations_rds}"
-        : "--obo ${go_obo} --annotation ${go_annotation} --taxon ${taxon}"
     """
-    prepare_go_annotations.R --network ${network} ${go_args}
+    prepare_go_annotations.R --network ${network} --obo ${go_obo} --annotation ${go_annotation} --taxon ${taxon}
     """
 
     stub:

@@ -115,7 +115,7 @@
             "title": "GO options",
             "type": "object",
             "fa_icon": "fas fa-sitemap",
-            "description": "GO ontology and annotation, or prebuilt simona objects.",
+            "description": "GO ontology and annotation.",
             "properties": {
                 "go_obo": {
                     "type": "string",
@@ -128,20 +128,6 @@
                     "description": "GO annotation: a GAF (optionally gzipped) or a TSV with uniprot_id and go_id columns.",
                     "default": "https://release.geneontology.org/2025-07-22/annotations/goa_human.gaf.gz",
                     "fa_icon": "fas fa-file"
-                },
-                "go_dag_rds": {
-                    "type": "string",
-                    "description": "Prebuilt annotated simona DAG (go_dag.rds). Given with --gene_annotations_rds, it replaces --go_obo and --go_annotation (exact recreation of an existing dataset).",
-                    "format": "file-path",
-                    "exists": true,
-                    "fa_icon": "fas fa-file-archive"
-                },
-                "gene_annotations_rds": {
-                    "type": "string",
-                    "description": "Prebuilt list of each protein's most specific GO terms (gene_annotations.rds).",
-                    "format": "file-path",
-                    "exists": true,
-                    "fa_icon": "fas fa-file-archive"
                 }
             }
         },

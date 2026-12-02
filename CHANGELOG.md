@@ -6,7 +6,8 @@ The pipeline was rewritten for Nextflow 26.04: strict syntax, typed processes an
 
 ### Added
 
-- **simona engine (default).** It computes gic, resnikbma and consensus as for support_data_045, and reproduces the 045 values exactly when given the original GO objects (`--go_dag_rds`, `--gene_annotations_rds`). Each term matrix is computed once, so it is much faster than running simona per protein pair.
+- **simona engine (default).** It computes gic, resnikbma and consensus as for support_data_045, and reproduces the 045 values exactly. Each term matrix is computed once, so it is much faster than running simona per protein pair.
+- **`support_data_045` profile** and the GO annotation table that 045 was built from (`assets/`), so 045 can be rebuilt exactly.
 - **Optional network build** from IntAct (miscore cutoff), OmniPath enzyme-substrate interactions and Swiss-Prot. It runs when `--network` is not given.
 - **`--random_networks`**, to weight existing random networks instead of drawing new ones.
 - **Seeded random networks** (`--random_seed`): network *i* is drawn with seed + *i*.

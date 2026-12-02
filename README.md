@@ -9,7 +9,7 @@ A Nextflow pipeline that builds the support data that [phuEGO](https://github.co
 
 The pipeline can:
 
-- **recreate support_data_045** exactly, from its network, random networks and GO objects;
+- **recreate support_data_045** exactly, from its network, random networks and the GO annotation it was built from (shipped with the pipeline);
 - **build a new dataset** from public data: an IntAct/OmniPath network, GO and GOA;
 - **use your own data**: your own network, random networks or GO annotation, for any species;
 - **run the original method**: SML toolkit gic with the original weighting (used for the legacy slim dataset).
@@ -36,13 +36,12 @@ This runs a toy network with 10 random networks. It downloads about 45 MB of GO 
 
 ### Recreate support_data_045
 
-Pass the 045 networks and the GO objects it was built with (`go_dag.rds` and `gene_annotations.rds`):
+Pass the 045 networks and use the `support_data_045` profile. The profile selects the GO release and the GO annotation table that 045 was built from; the table ships with the pipeline (`assets/swissprot_ids_go_annotation_Nov25.tsv.gz`):
 
 ```bash
-nextflow run jvfe/phuego_support -profile singularity,slurm \
+nextflow run jvfe/phuego_support -profile support_data_045,singularity,slurm \
     --network support_data_045/networks/gic_raw.txt \
     --random_networks support_data_045/networks/gic_random \
-    --go_dag_rds go_dag.rds --gene_annotations_rds gene_annotations.rds \
     --outdir support_data_045_rebuilt
 ```
 
@@ -125,4 +124,4 @@ nf-test test --verbose     # simona (public GO), SML, and network-build profiles
 
 ## Licence
 
-GPL-3.0.
+GPL-3.0. The GO annotation table in `assets/` is derived from the Gene Ontology annotation (GOA) data of EMBL-EBI, distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

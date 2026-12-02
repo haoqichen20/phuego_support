@@ -55,8 +55,7 @@ workflow PHUEGO_SUPPORT {
     */
     if( similarity_options.engine == 'simona' ) {
         go = PREPARE_GO_ANNOTATIONS(
-            reference_network, go_inputs.obo, go_inputs.annotation,
-            go_inputs.go_dag_rds, go_inputs.gene_annotations_rds, go_inputs.taxon
+            reference_network, go_inputs.obo, go_inputs.annotation, go_inputs.taxon
         )
         similarities = COMPUTE_SIMONA_SIMILARITIES(
             go.go_dag, go.protein_terms, go.term_ic, go.terms,

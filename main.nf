@@ -35,8 +35,6 @@ params {
     // GO
     go_obo: String = 'https://release.geneontology.org/2025-07-22/ontology/go-basic.obo'
     go_annotation: String = 'https://release.geneontology.org/2025-07-22/annotations/goa_human.gaf.gz'
-    go_dag_rds: String?
-    gene_annotations_rds: String?
 
     // similarity
     semsim_engine: String = 'simona'
@@ -66,9 +64,6 @@ workflow {
     if( params.semsim_engine == 'sml' && semsim_types != ['gic'] ) {
         error "--semsim_engine sml computes gic only: set --semsim_types gic"
     }
-    if( (params.go_dag_rds == null) != (params.gene_annotations_rds == null) ) {
-        error "--go_dag_rds and --gene_annotations_rds must be given together"
-    }
 
     def protein_network_to_weight = params.network ? file(params.network, checkIfExists: true) : null
     def network_build = [
@@ -82,12 +77,9 @@ workflow {
         ? files("${params.random_networks}/*.txt", checkIfExists: true).toList()
         : []
     def random_network_options = [n: params.n_random_networks, per_task: params.random_networks_per_task, seed: params.random_seed]
-    def prebuilt_go = params.go_dag_rds != null
     def go_inputs = [
-        obo: prebuilt_go ? null : file(params.go_obo),
-        annotation: prebuilt_go ? null : file(params.go_annotation),
-        go_dag_rds: prebuilt_go ? file(params.go_dag_rds, checkIfExists: true) : null,
-        gene_annotations_rds: prebuilt_go ? file(params.gene_annotations_rds, checkIfExists: true) : null,
+        obo: file(params.go_obo),
+        annotation: file(params.go_annotation),
         taxon: params.taxon,
     ]
     def similarity_options = [
