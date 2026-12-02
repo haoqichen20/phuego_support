@@ -2,8 +2,8 @@
 # Compute one simona term-versus-term similarity matrix over the given terms.
 #
 # The values are those group_sim(method = "GroupSim_pairwise_BMA",
-# control = list(IC_method = "IC_annotation", term_sim_method = <measure>)) uses internally
-# (Thodoris Koutsandreas, semantics/src/06). For these measures a term pair's value does not depend
+# control = list(IC_method = "IC_annotation", term_sim_method = <measure>)) uses internally,
+# as for support_data_045. For these measures a term pair's value does not depend
 # on the other terms passed, so one matrix serves every protein pair. The exception is
 # Sim_Resnik_1999, which divides by the largest IC among the terms passed: the raw IC of the most
 # informative common ancestor is written here (norm_method = "none") and protein_similarity.py

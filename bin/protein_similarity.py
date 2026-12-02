@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Protein-versus-protein semantic similarity for a chunk of network proteins.
 
-Reimplements Thodoris Koutsandreas's semantics/src/06, 07 and 10 (support_data_045) with the term
+Computes the support_data_045 similarities with the term
 matrices from term_similarity.R, so each term pair is computed once instead of once per protein pair:
 
 - best-match average (simona GroupSim_pairwise_BMA) of each term measure over the proteins' most
   specific terms: (mean of row maxima + mean of column maxima) / 2. Sim_Resnik_1999 is normalised
   by the largest IC among the two proteins' terms (simona's default "Nmax"), as group_sim does;
 - gic: summed IC_annotation of the shared terms over that of all terms, after extending both term
-  sets with every ancestor (src/06 computes this directly, not with simona's GroupSim_SimGIC);
+  sets with every ancestor (computed directly, not with simona's GroupSim_SimGIC);
 - every value rounded to 4 decimals as R's round() does; consensus is the pandas row mean of the
-  rounded values, rounded again (src/07);
-- a protein's similarity with itself is 1 (src/10).
+  rounded values, rounded again;
+- a protein's similarity with itself is 1.
 
 Usage:
   protein_similarity.py --protein-terms protein_terms.tsv --term-ic term_ic.tsv --terms terms.txt \

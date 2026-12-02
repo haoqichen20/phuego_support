@@ -16,7 +16,7 @@ The pipeline has to do two things:
 
 1. **Recreate support_data_045 exactly** when given its inputs.
    - **Network:** the 045 network and its random networks come from the phuego2 IntAct build.
-   - **Similarities:** Thodoris Koutsandreas's simona scripts (`semantics/src/01–23`).
+   - **Similarities:** the simona scripts used for 045.
 2. **Build a new dataset** from public data, or from the user's own network or GO annotation.
 
 ## Source material
@@ -24,20 +24,20 @@ The pipeline has to do two things:
 | Source | What it does | Status |
 |---|---|---|
 | `haoqichen20/phuego_support` (this repository, 2024) | SML toolkit gic for all pairs and for edge pairs; min/10 zero fill; strength normalisation | Ported as the `sml` engine |
-| Thodoris's `semantics/src/01–07` (R/simona) | GO DAG plus Swiss-Prot annotation; most specific terms per protein; 6 BMA measures plus gic; consensus mean | Reimplemented as the `simona` engine (vectorised; same formulas) |
-| Thodoris's `semantics/src/09–13, 20–23` (Python) | Per-protein sim files, reference and random network weights, mean/std | Reimplemented in `write_network_weights.py` / `protein_similarity.py` |
+| 045 similarity scripts (R/simona) | GO DAG plus Swiss-Prot annotation; most specific terms per protein; 6 BMA measures plus gic; consensus mean | Reimplemented as the `simona` engine (vectorised; same formulas) |
+| 045 network weight scripts (Python) | Per-protein sim files, reference and random network weights, mean/std | Reimplemented in `write_network_weights.py` / `protein_similarity.py` |
 | Reconstruction of the 045 network (phuEGO docs, `support_data.rst`) | IntAct micluster with miscore ≥ 0.45, plus OmniPath enzsub, reviewed proteins, largest connected component | `build_network.py` (optional step) |
 
 **Audit (blockers):**
 
-- Thodoris's annotation table (`swissprot_ids_go_annotation.tsv`) is gone. His `go_dag.rds` and `gene_annotations.rds` hold the same information, so the pipeline accepts them through `--go_dag_rds` / `--gene_annotations_rds`. They aren't public, so they aren't bundled.
+- The GO annotation table 045 was built from (`swissprot_ids_go_annotation_Nov25.tsv`) ships in `assets/`. With GO 2025-07-22 it rebuilds the 045 GO objects exactly.
 - The 045 network was built by a script that isn't available. The build step reproduces 97% of its edges, so exact recreation uses `--network` together with `--random_networks`.
 
 ## Data flow
 
 1. **Reference network**: `--network`, or `BUILD_REFERENCE_NETWORK`. This step establishes a single undirected, simple, connected network of UniProt accessions.
 2. **Random networks**: `--random_networks`, or `GENERATE_RANDOM_NETWORKS`. These are the null model for phuEGO's propagation. The generator keeps the degree sequence, requires each network to be connected, and is seeded.
-3. **GO annotations**: `--go_dag_rds` plus `--gene_annotations_rds`, or `PREPARE_GO_ANNOTATIONS`. This step produces the annotated DAG and each protein's most specific GO terms, which every similarity measure uses.
+3. **GO annotations**: `PREPARE_GO_ANNOTATIONS`. This step produces the annotated DAG and each protein's most specific GO terms, which every similarity measure uses.
 4. **Term similarity** (`simona` engine): `COMPUTE_TERM_SIMILARITY`, one task per term measure. It computes each term × term matrix once, instead of once per protein pair.
 5. **Protein similarity**:
    - `simona` engine: `COMPUTE_PROTEIN_SIMILARITY`, over protein chunks. It writes the per-protein rows for gic, resnikbma and consensus, plus mean|std.
@@ -85,19 +85,18 @@ The pipeline has to do two things:
 | `n_random_networks` | old `0..999` | `1000` | surface | phuEGO expects 1,000 |
 | `random_seed` | new (old was unseeded) | `1` | surface | reproducible nulls |
 | `random_networks_per_task` | new | `50` | surface | scheduling granularity |
-| `go_obo` | Thodoris 01, old `Fetch_obo` | go-basic 2025-07-22 URL | surface | release used for 045 |
-| `go_annotation` | Thodoris 01, old `Fetch_uniprot` | GO 2025-07-22 `goa_human.gaf.gz` URL | surface | GAF or 2-column TSV |
-| `go_dag_rds` / `gene_annotations_rds` | Thodoris 01/04 outputs | none | surface | exact 045 recreation |
+| `go_obo` | 045 scripts, old `Fetch_obo` | go-basic 2025-07-22 URL | surface | release used for 045 |
+| `go_annotation` | 045 scripts, old `Fetch_uniprot` | GO 2025-07-22 `goa_human.gaf.gz` URL | surface | GAF or 2-column TSV |
 | `semsim_engine` | user decision | `simona` | surface | `sml` keeps the old method |
 | `semsim_types` | 045 | `gic,resnikbma,consensus` | surface | which `<ss>` to build |
-| `consensus_measures` | Thodoris 06/07 | 6 BMA term measures plus GIC | surface | consensus definition |
+| `consensus_measures` | 045 scripts | 6 BMA term measures plus GIC | surface | consensus definition |
 | `proteins_per_task` | new | `250` | surface | scheduling granularity |
-| `edge_weight_normalisation` | Thodoris 12 vs old `normalization.py` | `degree` | surface | `strength` is legacy |
+| `edge_weight_normalisation` | 045 scripts vs old `normalization.py` | `degree` | surface | `strength` is legacy |
 | `zero_similarity_fill` | old `calculate_min.py` | `none` | surface | `min_over_10` is legacy |
 | `sml_xml_template` | old `params.xml_template_path` | `assets/sml-xmlconf_gic.xml` | surface | SML measure definition |
 | `predefined_support_data` | old dataset folder | `dataset/predefined_support_data` | surface | static files |
-| IC method `IC_annotation`, relations `is_a,part_of`, rounding to 4 decimals | Thodoris 01/06 | fixed | pin | part of the 045 definition |
-| Self-similarity 1 | Thodoris 10 | fixed | pin | phuEGO expects it |
+| IC method `IC_annotation`, relations `is_a,part_of`, rounding to 4 decimals | 045 scripts | fixed | pin | part of the 045 definition |
+| Self-similarity 1 | 045 scripts | fixed | pin | phuEGO expects it |
 | executor, container engine | n/a | n/a | profile | `docker`, `singularity`, `slurm`, `test` |
 
 ## Selected tools
@@ -118,7 +117,7 @@ No nf-core modules exist for simona, the SML toolkit or phuEGO-specific network 
 | Step | Input | Expected |
 |---|---|---|
 | everything (`test` profile) | `assets/test/network.tsv` (toy network); go-basic 2025-07-22 and GOA human 2025-07-22 (remote, ~45 MB) | the full support_data tree for 3 similarity types and 10 random networks |
-| exactness (local only) | a ~200-protein sub-network of 045, with Thodoris's `.rds` files | sim rows and raw weights identical to support_data_045 |
+| exactness (local only) | a ~200-protein sub-network of 045, with the 045 GO objects | sim rows and raw weights identical to support_data_045 |
 | network build | trimmed IntAct micluster, enzsub and reviewed list fixtures | edges filtered by miscore; largest connected component |
 | SML engine | toy network | `gic_sim/` rows plus legacy weights |
 

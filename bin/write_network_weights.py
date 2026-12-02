@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Weight the reference and random networks with one similarity type.
 
-Follows Thodoris Koutsandreas's semantics/src/12 and 21-22 (support_data_045):
+Follows the support_data_045 method:
 - edges are grouped by their first protein (sorted), keeping file order within a group;
 - the raw weight is the pair's similarity;
 - the normalised weight is raw / sqrt(degree_a * degree_b).
 
-Haoqi Chen's original pipeline behaviour is available as options:
+The original pipeline's behaviour is available as options:
 --zero-similarity-fill min_over_10 replaces similarities <= 0 by a tenth of the smallest positive
 edge similarity (calculate_min.py), and --normalisation strength divides by
 sqrt(strength_a * strength_b) instead (normalization.py).
@@ -47,7 +47,7 @@ def load_similarity(rows_dir, ss):
 
 def read_network(path):
     net = pd.read_csv(path, sep="\t", header=None, usecols=[0, 1], names=["from", "to"], dtype=str)
-    # src/12: groupby('from') then concat -> grouped by sorted first protein, file order kept within
+    # groupby('from') then concat -> grouped by sorted first protein, file order kept within
     return net.sort_values("from", kind="stable").reset_index(drop=True)
 
 

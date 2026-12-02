@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Degree-preserving, connected random networks (Haoqi Chen's generate_random_net.py, seeded).
+"""Degree-preserving, connected random networks (the original generate_random_net.py, seeded).
 
 Each network keeps the reference network's degree sequence (igraph Degree_Sequence, method "vl",
 which gives simple graphs) and is redrawn until it is connected. Network i is drawn with seed

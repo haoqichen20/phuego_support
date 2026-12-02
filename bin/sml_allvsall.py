@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SML toolkit gic (Haoqi Chen's original engine) for a chunk of proteins against every protein.
+"""SML toolkit gic (the original engine) for a chunk of proteins against every protein.
 
 Writes the same outputs as protein_similarity.py: gic_sim/<protein>.txt, gic_mean_std.<id>.part,
 gic_rows.<id>.npy and chunk_proteins.<id>.txt. As in the original pipeline, the GAF is restricted to
