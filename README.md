@@ -14,6 +14,11 @@ The pipeline can:
 - **use your own data**: your own network, random networks or GO annotation, for any species;
 - **run the original method**: SML toolkit gic with the original weighting (used for the legacy slim dataset).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/metro_map_dark.svg">
+  <img alt="phuego_support metro map: networks, GO semantic similarity and support data, for the public-data, support_data_045 and SML routes" src="docs/images/metro_map_light.svg">
+</picture>
+
 ## Requirements
 
 - Nextflow 26.04 or later.

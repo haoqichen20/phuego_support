@@ -1,0 +1,49 @@
+%% Render: nf-metro render metro_map.mmd --mode light|dark --text-to-paths -o metro_map_<mode>.svg (nf-metro[font] 3.2.0)
+%%metro title: phuego_support
+%%metro file: public_in | IntAct, OmniPath
+%%metro file: network_in | TSV
+%%metro file: go_in | GO
+%%metro file: support_out | support_data
+%%metro line: public | Build from public data (default) | #2db572
+%%metro line: recreate | Recreate support_data_045 | #0570b0
+%%metro line: sml | Original SML method | #f5a623
+%%metro legend: bl
+%%metro grid: networks | 0,0
+%%metro grid: similarity | 1,0
+%%metro grid: weights | 1,1
+
+graph LR
+    subgraph networks [Networks]
+        public_in[ ]
+        network_in[ ]
+        build_network[Build network]
+        random_networks[Random networks]
+        public_in -->|public| build_network
+        build_network -->|public| random_networks
+        network_in -->|sml| random_networks
+    end
+
+    subgraph similarity [GO semantic similarity]
+        go_in[ ]
+        prepare_go[Prepare GO]
+        term_sim[Term similarity]
+        protein_sim[Protein similarity]
+        sml_allvsall[SML gic]
+        go_in -->|public,recreate| prepare_go
+        prepare_go -->|public,recreate| term_sim
+        term_sim -->|public,recreate| protein_sim
+    end
+
+    subgraph weights [Support data]
+        write_weights[Network weights]
+        mean_std[Mean and std]
+        support_out[ ]
+        write_weights -->|public,recreate,sml| mean_std
+        mean_std -->|public,recreate,sml| support_out
+    end
+
+    random_networks -->|public| prepare_go
+    network_in -->|recreate| prepare_go
+    random_networks -->|sml| sml_allvsall
+    protein_sim -->|public,recreate| write_weights
+    sml_allvsall -->|sml| write_weights
