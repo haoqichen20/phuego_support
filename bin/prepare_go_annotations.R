@@ -55,13 +55,6 @@ read_annotation <- function(path, taxon) {
   }
 }
 
-most_specific <- function(go_dag, terms) {
-  to_remove <- c()
-  for (term in terms) {
-    to_remove <- c(to_remove, dag_ancestors(go_dag, term = term, include_self = FALSE))
-  }
-  setdiff(terms, to_remove)
-}
 
 edges <- read.delim(opt$network, header = FALSE, colClasses = "character", quote = "")
 nodes <- sort(unique(c(edges$V1, edges$V2)), method = "radix")  # byte order, as Python sorted()
@@ -78,11 +71,15 @@ if (!is.null(opt$go_dag_rds)) {
   ann <- unique(ann[ann$go_id %in% dag_all_terms(go_dag), ])
   go_dag <- add_annotation(go_dag, lapply(split(ann$uniprot_id, ann$go_id), as.character))
   saveRDS(go_dag, "go_dag.rds")
-  annotated <- intersect(nodes, unique(ann$uniprot_id))
-  annotations <- list()
-  for (p in annotated) {
-    annotations[[p]] <- most_specific(go_dag, annotated_terms(go_dag, p)[[1]])
-  }
+  # each protein's annotated terms, in DAG order; annotated_terms() per protein takes about a second
+  all_terms_dag <- dag_all_terms(go_dag)
+  protein_terms <- lapply(split(ann$go_id, ann$uniprot_id), function(t) t[order(match(t, all_terms_dag))])
+  annotated <- intersect(nodes, names(protein_terms))
+  used <- unique(unlist(protein_terms[annotated], use.names = FALSE))
+  ancestors <- lapply(used, function(t) dag_ancestors(go_dag, term = t, include_self = FALSE))
+  names(ancestors) <- used
+  # a term is dropped when another of the protein's terms is a descendant of it
+  annotations <- lapply(protein_terms[annotated], function(t) setdiff(t, unlist(ancestors[t], use.names = FALSE)))
   saveRDS(annotations, "gene_annotations.rds")
 }
 
