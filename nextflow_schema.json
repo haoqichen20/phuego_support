@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/jvfe/phuego_support/master/nextflow_schema.json",
+    "$id": "https://raw.githubusercontent.com/haoqichen20/phuego_support/master/nextflow_schema.json",
     "title": "phuego_support pipeline parameters",
     "description": "Build reference networks, random networks and GO semantic similarities for phuEGO",
     "type": "object",

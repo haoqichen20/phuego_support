@@ -27,7 +27,7 @@ The pipeline can:
 ## Quick start
 
 ```bash
-nextflow run jvfe/phuego_support -profile test,docker --outdir results_test
+nextflow run haoqichen20/phuego_support -profile test,docker --outdir results_test
 ```
 
 This runs a toy network with 10 random networks. It downloads about 45 MB of GO data and takes a few minutes.
@@ -39,7 +39,7 @@ This runs a toy network with 10 random networks. It downloads about 45 MB of GO 
 Pass the 045 networks and use the `support_data_045` profile. The profile selects the GO release and the GO annotation table that 045 was built from; the table ships with the pipeline (`assets/swissprot_ids_go_annotation_Nov25.tsv.gz`):
 
 ```bash
-nextflow run jvfe/phuego_support -profile support_data_045,singularity,slurm \
+nextflow run haoqichen20/phuego_support -profile support_data_045,singularity,slurm \
     --network support_data_045/networks/gic_raw.txt \
     --random_networks support_data_045/networks/gic_random \
     --outdir support_data_045_rebuilt
@@ -50,7 +50,7 @@ nextflow run jvfe/phuego_support -profile support_data_045,singularity,slurm \
 Leave out `--network` and the reference network is built from IntAct (MI score of at least 0.45) and OmniPath kinase-substrate interactions. The pipeline then draws 1,000 random networks and computes the similarities from GO and GOA:
 
 ```bash
-nextflow run jvfe/phuego_support -profile singularity,slurm --outdir support_data_new
+nextflow run haoqichen20/phuego_support -profile singularity,slurm --outdir support_data_new
 ```
 
 #### Restricted or no internet access
@@ -80,7 +80,7 @@ Local copies also pin the releases you use. The container images (`community.wav
 ### The original SML method
 
 ```bash
-nextflow run jvfe/phuego_support -profile singularity --network my_network.tsv \
+nextflow run haoqichen20/phuego_support -profile singularity --network my_network.tsv \
     --semsim_engine sml --semsim_types gic \
     --edge_weight_normalisation strength --zero_similarity_fill min_over_10 \
     --outdir support_data_sml
