@@ -1,0 +1,4 @@
+enzyme	substrate	residue_type	residue_offset	modification
+P24941	P46527	S	10	phosphorylation
+P46527	P04637	Y	5	dephosphorylation
+COMPLEX:P04637_Q00987	P06493	S	1	phosphorylation

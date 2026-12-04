@@ -1,0 +1,243 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/jvfe/phuego_support/master/nextflow_schema.json",
+    "title": "phuego_support pipeline parameters",
+    "description": "Build reference networks, random networks and GO semantic similarities for phuEGO",
+    "type": "object",
+    "$defs": {
+        "input_output_options": {
+            "title": "Input/output options",
+            "type": "object",
+            "fa_icon": "fas fa-terminal",
+            "description": "The network to weight and where to write the support data.",
+            "required": [
+                "outdir"
+            ],
+            "properties": {
+                "network": {
+                    "type": "string",
+                    "description": "Reference network: tab-separated, first two columns are UniProt accessions (extra columns are ignored). If not given, the network is built from IntAct and OmniPath.",
+                    "format": "file-path",
+                    "exists": true,
+                    "fa_icon": "fas fa-project-diagram"
+                },
+                "random_networks": {
+                    "type": "string",
+                    "description": "Directory of existing random networks (0.txt, 1.txt, ...) to weight instead of drawing new ones, e.g. to recreate an existing dataset.",
+                    "format": "directory-path",
+                    "exists": true,
+                    "fa_icon": "fas fa-random"
+                },
+                "outdir": {
+                    "type": "string",
+                    "description": "Output directory. The support data is written to <outdir>/support_data.",
+                    "format": "directory-path",
+                    "fa_icon": "fas fa-folder-open"
+                }
+            }
+        },
+        "network_build_options": {
+            "title": "Network build options",
+            "type": "object",
+            "fa_icon": "fas fa-hammer",
+            "description": "Used only when --network is not given.",
+            "properties": {
+                "intact_file": {
+                    "type": "string",
+                    "description": "IntAct micluster MITAB file (.zip or .txt), as a URL or local path. Pin a release, e.g. .../intact/2026-01-09/psimitab/intact-micluster.zip.",
+                    "default": "https://ftp.ebi.ac.uk/pub/databases/intact/current/psimitab/intact-micluster.zip",
+                    "fa_icon": "fas fa-file"
+                },
+                "intact_miscore": {
+                    "type": "number",
+                    "description": "Minimum intact-miscore of an IntAct interaction.",
+                    "default": 0.45,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-filter"
+                },
+                "include_omnipath_enzsub": {
+                    "type": "boolean",
+                    "description": "Add the OmniPath enzyme-substrate (phosphorylation) interactions.",
+                    "default": true,
+                    "fa_icon": "fas fa-toggle-on"
+                },
+                "omnipath_enzsub_file": {
+                    "type": "string",
+                    "description": "OmniPath enzsub table (URL or local path), with enzyme and substrate columns.",
+                    "default": "https://omnipathdb.org/enzsub?genesymbols=no&organisms=9606&types=phosphorylation",
+                    "fa_icon": "fas fa-file"
+                },
+                "reviewed_proteins_file": {
+                    "type": "string",
+                    "description": "List of reviewed (Swiss-Prot) accessions to keep (URL or local path).",
+                    "default": "https://rest.uniprot.org/uniprotkb/stream?query=organism_id:9606+AND+reviewed:true&format=list",
+                    "fa_icon": "fas fa-file"
+                },
+                "taxon": {
+                    "type": "string",
+                    "description": "NCBI taxon ID used to filter IntAct and the GO annotation.",
+                    "default": "9606",
+                    "pattern": "^\\d+$",
+                    "fa_icon": "fas fa-dna"
+                }
+            }
+        },
+        "random_network_options": {
+            "title": "Random network options",
+            "type": "object",
+            "fa_icon": "fas fa-random",
+            "description": "Used only when --random_networks is not given.",
+            "properties": {
+                "n_random_networks": {
+                    "type": "integer",
+                    "description": "Number of degree-preserving, connected random networks (phuEGO expects 1000).",
+                    "default": 1000,
+                    "minimum": 1,
+                    "fa_icon": "fas fa-calculator"
+                },
+                "random_seed": {
+                    "type": "integer",
+                    "description": "Base seed; random network i is drawn with seed random_seed + i.",
+                    "default": 1,
+                    "fa_icon": "fas fa-seedling"
+                },
+                "random_networks_per_task": {
+                    "type": "integer",
+                    "description": "Random networks drawn per task.",
+                    "default": 50,
+                    "minimum": 1,
+                    "fa_icon": "fas fa-layer-group"
+                }
+            }
+        },
+        "go_options": {
+            "title": "GO options",
+            "type": "object",
+            "fa_icon": "fas fa-sitemap",
+            "description": "GO ontology and annotation.",
+            "properties": {
+                "go_obo": {
+                    "type": "string",
+                    "description": "GO ontology in OBO format (URL or local path). The default is the release used for support_data_045.",
+                    "default": "https://release.geneontology.org/2025-07-22/ontology/go-basic.obo",
+                    "fa_icon": "fas fa-file"
+                },
+                "go_annotation": {
+                    "type": "string",
+                    "description": "GO annotation: a GAF (optionally gzipped) or a TSV with uniprot_id and go_id columns.",
+                    "default": "https://release.geneontology.org/2025-07-22/annotations/goa_human.gaf.gz",
+                    "fa_icon": "fas fa-file"
+                }
+            }
+        },
+        "similarity_options": {
+            "title": "Semantic similarity options",
+            "type": "object",
+            "fa_icon": "fas fa-equals",
+            "properties": {
+                "semsim_engine": {
+                    "type": "string",
+                    "description": "simona (support_data_045 method) or sml (the original SML toolkit gic).",
+                    "default": "simona",
+                    "enum": [
+                        "simona",
+                        "sml"
+                    ],
+                    "fa_icon": "fas fa-cogs"
+                },
+                "semsim_types": {
+                    "type": "string",
+                    "description": "Comma-separated similarity types to build: gic, resnikbma, consensus (sml: gic only).",
+                    "default": "gic,resnikbma,consensus",
+                    "pattern": "^(gic|resnikbma|consensus)(,(gic|resnikbma|consensus))*$",
+                    "fa_icon": "fas fa-list"
+                },
+                "consensus_measures": {
+                    "type": "string",
+                    "description": "Comma-separated measures averaged into consensus: simona term measures (aggregated by best-match average) and GIC.",
+                    "default": "Sim_Resnik_1999,Sim_SimIC_2010,Sim_XGraSM_2013,Sim_AIC_2014,Sim_GOGO_2018,Sim_Ancestor,GIC",
+                    "fa_icon": "fas fa-list"
+                },
+                "proteins_per_task": {
+                    "type": "integer",
+                    "description": "Proteins whose similarity rows are computed per task.",
+                    "default": 250,
+                    "minimum": 1,
+                    "fa_icon": "fas fa-layer-group"
+                },
+                "sml_xml_template": {
+                    "type": "string",
+                    "description": "SML toolkit XML configuration template (sml engine).",
+                    "default": "${projectDir}/assets/sml-xmlconf_gic.xml",
+                    "format": "file-path",
+                    "fa_icon": "far fa-file-code",
+                    "hidden": true
+                },
+                "sml_jar": {
+                    "type": "string",
+                    "description": "SML toolkit jar (sml engine).",
+                    "default": "${projectDir}/assets/sml-toolkit-0.9.4c.jar",
+                    "format": "file-path",
+                    "fa_icon": "fas fa-coffee",
+                    "hidden": true
+                }
+            }
+        },
+        "weight_options": {
+            "title": "Edge weight options",
+            "type": "object",
+            "fa_icon": "fas fa-balance-scale",
+            "properties": {
+                "edge_weight_normalisation": {
+                    "type": "string",
+                    "description": "Divide each edge's similarity by sqrt(degree_a*degree_b) (degree, support_data_045) or sqrt(strength_a*strength_b) (strength, original pipeline).",
+                    "default": "degree",
+                    "enum": [
+                        "degree",
+                        "strength"
+                    ],
+                    "fa_icon": "fas fa-divide"
+                },
+                "zero_similarity_fill": {
+                    "type": "string",
+                    "description": "Keep zero similarities (none, support_data_045) or replace them with a tenth of the smallest positive edge similarity (min_over_10, original pipeline).",
+                    "default": "none",
+                    "enum": [
+                        "none",
+                        "min_over_10"
+                    ],
+                    "fa_icon": "fas fa-fill"
+                },
+                "predefined_support_data": {
+                    "type": "string",
+                    "description": "Folder of static files copied into the support data (gene sets, layer definitions, ID mapping).",
+                    "default": "${projectDir}/dataset/predefined_support_data",
+                    "format": "directory-path",
+                    "fa_icon": "fas fa-folder",
+                    "hidden": true
+                }
+            }
+        }
+    },
+    "allOf": [
+        {
+            "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/network_build_options"
+        },
+        {
+            "$ref": "#/$defs/random_network_options"
+        },
+        {
+            "$ref": "#/$defs/go_options"
+        },
+        {
+            "$ref": "#/$defs/similarity_options"
+        },
+        {
+            "$ref": "#/$defs/weight_options"
+        }
+    ]
+}

@@ -10,3 +10,7 @@ report.html
 trace.txt
 *.tar
 *.sif
+# nf-test
+.nf-test/
+.nf-test.log
+results*/

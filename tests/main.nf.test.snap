@@ -1,0 +1,14 @@
+{
+    "simona engine on the toy network with public GO data": {
+        "content": [
+            "0.txt:md5,c83f0505d87521e9d143fe3878d1e5dc",
+            "gic_mean_std.txt:md5,9ec0a58afba48eec926cb81089b79f5e",
+            "consensus_mean_std.txt:md5,c2e31bb979bdeb5cd5392d6d9b751c77"
+        ],
+        "timestamp": "2026-12-01T09:32:56.791366719",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}

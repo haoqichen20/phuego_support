@@ -1,71 +1,150 @@
 #!/usr/bin/env nextflow
+/*
+phuego_support: build the support data phuEGO reads.
 
-nextflow.enable.dsl=2
+  Reference network ── random networks ─┐
+          │                             ├─► weighted networks (raw and normalised)
+          └─► GO term sets ─► similarity rows ─► mean|std
+*/
+nextflow.enable.types = true
 
-include { Fetch_obo } from "./modules/semsim"
-include { Fetch_uniprot } from "./modules/semsim"
-include { Export_nodes } from "./modules/networks"
-include { Generate_random_network } from "./modules/networks"
-include { Unzip_goa } from "./modules/semsim"
-include { GO_term_parser } from "./modules/semsim"
-include { Nodes_combination } from "./modules/networks"
-include { Generate_xml } from "./modules/semsim"
-include { Allvsall_semsim } from "./modules/semsim"
-include { GOterm_zscore } from "./modules/semsim"
-include { Node_pairs } from "./modules/networks"
-include { Edgepairs_xml } from "./modules/semsim"
-include { Edgepairs_semsim } from "./modules/semsim"
-include { Calculate_min } from "./modules/semsim"
-include { Generate_raw_network } from "./modules/networks"
-include { Laplacian_normalization } from "./modules/networks"
+include { validateParameters; paramsSummaryLog } from 'plugin/nf-schema'
+include { PHUEGO_SUPPORT } from './workflows/phuego_support'
+include { COLLECT_VERSIONS } from './modules/local/collect_versions'
+include { COPY_PREDEFINED_FILES } from './modules/local/copy_predefined_files'
+
+params {
+    // input/output
+    network: String?
+    random_networks: String?
+    outdir: String
+
+    // reference network build (used when --network is not given)
+    intact_file: String = 'https://ftp.ebi.ac.uk/pub/databases/intact/current/psimitab/intact-micluster.zip'
+    intact_miscore: Float = 0.45f
+    include_omnipath_enzsub: Boolean = true
+    omnipath_enzsub_file: String = 'https://omnipathdb.org/enzsub?genesymbols=no&organisms=9606&types=phosphorylation'
+    reviewed_proteins_file: String? = 'https://rest.uniprot.org/uniprotkb/stream?query=organism_id:9606+AND+reviewed:true&format=list'
+    taxon: String = '9606'
+
+    // random networks (used when --random_networks is not given)
+    n_random_networks: Integer = 1000
+    random_seed: Integer = 1
+    random_networks_per_task: Integer = 50
+
+    // GO
+    go_obo: String = 'https://release.geneontology.org/2025-07-22/ontology/go-basic.obo'
+    go_annotation: String = 'https://release.geneontology.org/2025-07-22/annotations/goa_human.gaf.gz'
+
+    // similarity
+    semsim_engine: String = 'simona'
+    semsim_types: String = 'gic,resnikbma,consensus'
+    consensus_measures: String = 'Sim_Resnik_1999,Sim_SimIC_2010,Sim_XGraSM_2013,Sim_AIC_2014,Sim_GOGO_2018,Sim_Ancestor,GIC'
+    proteins_per_task: Integer = 250
+    sml_xml_template: String = "${projectDir}/assets/sml-xmlconf_gic.xml"
+    sml_jar: String = "${projectDir}/assets/sml-toolkit-0.9.4c.jar"
+
+    // edge weights
+    edge_weight_normalisation: String = 'degree'
+    zero_similarity_fill: String = 'none'
+
+    // static files copied into the support data
+    predefined_support_data: String = "${projectDir}/dataset/predefined_support_data"
+}
 
 workflow {
-    // Download the go terms for sem sim and decompress.
-    Fetch_obo()
-    Fetch_uniprot | Unzip_goa
+    main:
+    // ----------------------------
+    // Parameter setup
+    // ----------------------------
+    validateParameters()
+    log.info paramsSummaryLog(workflow)
 
-    // Parsing go term for specified species & ID.
-    id_ch = Channel.value(params.species_ID)
-    species_ch = Channel.value(params.species)
-    GO_term_parser(id_ch.combine(species_ch).combine(Unzip_goa.out[0]))
+    def semsim_types = params.semsim_types.tokenize(',')
+    if( params.semsim_engine == 'sml' && semsim_types != ['gic'] ) {
+        error "--semsim_engine sml computes gic only: set --semsim_types gic"
+    }
 
-    // Create the random networks
-    ind_ch = Channel.from(0..999)
-    network_ch = Channel.fromPath(params.network_path)
-    Generate_random_network(ind_ch.combine(network_ch))
-    Export_nodes(network_ch)
+    def protein_network_to_weight = params.network ? file(params.network, checkIfExists: true) : null
+    def network_build = [
+        intact: file(params.intact_file),
+        enzsub: params.include_omnipath_enzsub ? file(params.omnipath_enzsub_file) : null,
+        reviewed: params.reviewed_proteins_file ? file(params.reviewed_proteins_file) : null,
+        miscore: params.intact_miscore,
+        taxon: params.taxon,
+    ]
+    def existing_random_networks = params.random_networks
+        ? files("${params.random_networks}/*.txt", checkIfExists: true).toList()
+        : []
+    def random_network_options = [n: params.n_random_networks, per_task: params.random_networks_per_task, seed: params.random_seed]
+    def go_inputs = [
+        obo: file(params.go_obo),
+        annotation: file(params.go_annotation),
+        taxon: params.taxon,
+    ]
+    def similarity_options = [
+        engine: params.semsim_engine,
+        types: semsim_types,
+        consensus_measures: params.consensus_measures.tokenize(','),
+        proteins_per_task: params.proteins_per_task,
+        sml_xml_template: file(params.sml_xml_template, checkIfExists: true),
+        sml_jar: file(params.sml_jar, checkIfExists: true),
+    ]
+    def weight_options = [normalisation: params.edge_weight_normalisation, zero_similarity_fill: params.zero_similarity_fill]
+    def predefined_support_files = file(params.predefined_support_data, checkIfExists: true)
 
-    // All possible nodes combinations.
-    all_nodes_ch = Export_nodes.out[0]
-    inodes_ch = all_nodes_ch.splitCsv(sep: '\t', strip: true)
-    Nodes_combination(inodes_ch.combine(all_nodes_ch))
+    // ----------------------------
+    // Pipeline run
+    // ----------------------------
+    /*
+    Build the support data: networks, similarity rows, mean|std and weighted networks.
+    */
+    support = PHUEGO_SUPPORT(
+        protein_network_to_weight, network_build, existing_random_networks, random_network_options,
+        go_inputs, similarity_options, weight_options
+    )
 
-    // All versus all semantic similarity: 
-    // create xml
-    xml_template_ch = Channel.fromPath(params.xml_template_path)
-    Generate_xml(Nodes_combination.out[0].combine(xml_template_ch))
-    // submit to the java toolkit.
-    Allvsall_semsim(Generate_xml.out[0].combine(GO_term_parser.out[0])
-                                       .combine(Fetch_obo.out[0]))
-    // Calculate the mean/std for each node and write to one file. 
-    GOterm_zscore(Allvsall_semsim.out[0].map{tuple -> tuple[1]}.collect())
+    static_support_files = COPY_PREDEFINED_FILES(predefined_support_files)
 
-    // All existing nodes combinations in the reference and randomized networks.
-    // Merge the 1000 randomized network into a list.
-    Node_pairs(network_ch, Generate_random_network.out[0].collect())
+    versions = COLLECT_VERSIONS(
+        channel.topic('versions').map { tool, version -> "${tool}: ${version}".toString() }.unique().collect()
+    )
 
-    // All existing node combinations semantic similarity:
-    // create xml
-    Edgepairs_xml(Node_pairs.out[0], xml_template_ch)
-    // submit to the java toolkit.
-    Edgepairs_semsim(Edgepairs_xml.out[0].combine(GO_term_parser.out[0])
-                                         .combine(Fetch_obo.out[0]))
-    // Calculate the minimal semsim of all edge pairs.
-    Calculate_min(Edgepairs_semsim.out[0])
+    publish:
+    similarity_files = support.similarity_files
+    mean_std = support.mean_std
+    networks = support.networks
+    random_networks = support.random_networks
+    static_files = static_support_files
+    reference_network = support.reference_network
+    build_log = support.build_log
+    versions = versions
+}
 
-
-    // Populate the raw semantic similarity to reference and randomized networks
-    Generate_raw_network(Calculate_min.out[0], Edgepairs_semsim.out[0], network_ch, Generate_random_network.out[0].collect())
-    // Laplacian normalization of sematic semilarity of the reference and randomized networks
-    Laplacian_normalization(Generate_raw_network.out[0].flatten())
+output {
+    // each file keeps its path relative to the task (e.g. gic_sim/P04637.txt, networks/gic.txt)
+    similarity_files: Channel<Path> {
+        path 'support_data'
+    }
+    mean_std: Channel<Path> {
+        path 'support_data'
+    }
+    networks: Channel<Path> {
+        path 'support_data'
+    }
+    random_networks: Channel<Path> {
+        path 'support_data'
+    }
+    static_files: Set<Path> {
+        path 'support_data'
+    }
+    reference_network: Path {
+        path 'pipeline_info'
+    }
+    build_log: Channel<Path> {
+        path 'pipeline_info'
+    }
+    versions: Path {
+        path 'pipeline_info'
+    }
 }
