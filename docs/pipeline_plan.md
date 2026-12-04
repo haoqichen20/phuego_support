@@ -117,7 +117,7 @@ No nf-core modules exist for simona, the SML toolkit or phuEGO-specific network 
 | Step | Input | Expected |
 |---|---|---|
 | everything (`test` profile) | `assets/test/network.tsv` (toy network); go-basic 2025-07-22 and GOA human 2025-07-22 (remote, ~45 MB) | the full support_data tree for 3 similarity types and 10 random networks |
-| exactness (local only) | a ~200-protein sub-network of 045, with the 045 GO objects | sim rows and raw weights identical to support_data_045 |
+| exactness | the 045 network and random networks, with the `support_data_045` profile | every support_data_045 file identical (mean/std to the last floating-point digit) |
 | network build | trimmed IntAct micluster, enzsub and reviewed list fixtures | edges filtered by miscore; largest connected component |
 | SML engine | toy network | `gic_sim/` rows plus legacy weights |
 
