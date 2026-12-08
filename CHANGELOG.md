@@ -8,7 +8,7 @@ The pipeline was rewritten for Nextflow 26.04: strict syntax, typed processes an
 
 - **simona engine (default).** It computes gic, resnikbma and consensus as for support_data_045, and reproduces the 045 values exactly. Each term matrix is computed once, so it is much faster than running simona per protein pair.
 - **`support_data_045` profile** and the GO annotation table that 045 was built from (`assets/`), so 045 can be rebuilt exactly.
-- **`support_data_03` profile** for the mouse dataset, with its GO annotation table and static files.
+- **`support_data_03` profile** for the mouse dataset, with its GO annotation table and static files (GO, KEGG and Reactome gene sets, kinases, receptors and transcription factors). `scripts/build_static_files.py` builds the gene sets and kinase list for a species.
 - **Optional network build** from IntAct (miscore cutoff), OmniPath enzyme-substrate interactions and Swiss-Prot. It runs when `--network` is not given.
 - **Other species** (`--taxon`): the OmniPath and UniProt downloads follow the taxon; the GO annotation and static files are required for species other than human. `--reviewed_only false` keeps unreviewed proteins.
 - **`--random_networks`**, to weight existing random networks instead of drawing new ones.

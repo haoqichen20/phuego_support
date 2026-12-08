@@ -102,7 +102,8 @@ nextflow_pipeline {
                 { assert path("${outputDir}/support_data/networks/resnikbma_raw.txt").readLines() ==
                     path("${projectDir}/assets/test_mouse_network.tsv").readLines() },
                 { assert path("${outputDir}/support_data/receptor_tf.txt").text ==
-                    path("${projectDir}/dataset/predefined_support_data_mouse/receptor_tf.txt").text }
+                    path("${projectDir}/dataset/predefined_support_data_mouse/receptor_tf.txt").text },
+                { checkSupportData("${outputDir}/support_data", ['gic', 'resnikbma'], 40, 10) }
             )
         }
     }

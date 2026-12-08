@@ -56,7 +56,7 @@ nextflow run haoqichen20/phuego_support -profile support_data_03,singularity,slu
     --outdir support_data_03_rebuilt
 ```
 
-It computes resnikbma, the similarity type of support_data_03, and gic.
+It computes resnikbma, the similarity type of support_data_03, and gic. The mouse static files include the GO (`P`, `F`, `C`), KEGG (`K`) and Reactome (`R`, `RT`) gene sets; the disease, drug and BioPlanet sets are human only.
 
 ### Build a new dataset from public data
 
@@ -92,7 +92,7 @@ nextflow run haoqichen20/phuego_support -profile singularity,slurm \
     --outdir support_data_mouse
 ```
 
-Use `--reviewed_only false` to keep unreviewed (TrEMBL) proteins in the network.
+Use `--reviewed_only false` to keep unreviewed (TrEMBL) proteins in the network. `scripts/build_static_files.py` builds the gene sets and the kinase list of the static files; `receptor_tf.txt` and `uniprot_to_gene.tab` have to be added.
 
 ### Bring your own data
 
