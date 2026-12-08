@@ -11,7 +11,7 @@ workflow BUILD_REFERENCE_NETWORK {
     omnipath_enzsub: Path?
     reviewed_proteins: Path?
     intact_miscore: Float
-    taxon: String
+    taxon: Integer
 
     main:
     built = BUILD_NETWORK(intact_interactions, omnipath_enzsub, reviewed_proteins, intact_miscore, taxon)

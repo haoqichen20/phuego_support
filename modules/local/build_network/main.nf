@@ -13,7 +13,7 @@ process BUILD_NETWORK {
     enzsub: Path?
     reviewed: Path?
     miscore: Float
-    taxon: String
+    taxon: Integer
 
     output:
     network: Path = file('reference_network.tsv')

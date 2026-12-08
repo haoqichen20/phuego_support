@@ -12,7 +12,7 @@ workflow COMPUTE_SML_SIMILARITIES {
     go_annotation: Path
     xml_template: Path
     sml_jar: Path
-    taxon: String
+    taxon: Integer
     proteins_per_task: Integer
 
     main:

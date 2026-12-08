@@ -10,7 +10,7 @@ workflow PREPARE_GO_ANNOTATIONS {
     reference_network: Value<Path>
     go_obo: Path
     go_annotation: Path
-    taxon: String
+    taxon: Integer
 
     main:
     go = BUILD_GO_TERM_SETS(reference_network, go_obo, go_annotation, taxon)

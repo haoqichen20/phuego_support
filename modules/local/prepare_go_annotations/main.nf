@@ -12,7 +12,7 @@ process PREPARE_GO_ANNOTATIONS {
     network: Path
     go_obo: Path
     go_annotation: Path
-    taxon: String
+    taxon: Integer
 
     output:
     go_dag: Path = file('go_dag.rds')

@@ -15,7 +15,7 @@ process SML_ALLVSALL {
     go_annotation: Path
     xml_template: Path
     sml_jar: Path
-    taxon: String
+    taxon: Integer
 
     output:
     similarity_files: Set<Path> = files('gic_sim/*.txt')

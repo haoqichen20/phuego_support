@@ -75,10 +75,10 @@
                     "fa_icon": "fas fa-file"
                 },
                 "taxon": {
-                    "type": "string",
+                    "type": "integer",
                     "description": "NCBI taxon ID used to filter IntAct and the GO annotation.",
-                    "default": "9606",
-                    "pattern": "^\\d+$",
+                    "default": 9606,
+                    "minimum": 1,
                     "fa_icon": "fas fa-dna"
                 }
             }

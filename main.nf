@@ -25,7 +25,7 @@ params {
     include_omnipath_enzsub: Boolean = true
     omnipath_enzsub_file: String = 'https://omnipathdb.org/enzsub?genesymbols=no&organisms=9606&types=phosphorylation'
     reviewed_proteins_file: String? = 'https://rest.uniprot.org/uniprotkb/stream?query=organism_id:9606+AND+reviewed:true&format=list'
-    taxon: String = '9606'
+    taxon: Integer = 9606
 
     // random networks (used when --random_networks is not given)
     n_random_networks: Integer = 1000
