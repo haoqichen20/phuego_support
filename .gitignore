@@ -14,3 +14,4 @@ trace.txt
 .nf-test/
 .nf-test.log
 results*/
+__pycache__/
