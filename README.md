@@ -56,7 +56,7 @@ nextflow run haoqichen20/phuego_support -profile support_data_03,singularity,slu
     --outdir support_data_03_rebuilt
 ```
 
-It computes resnikbma, the similarity type of support_data_03, and gic. The mouse static files include the GO (`P`, `F`, `C`), KEGG (`K`) and Reactome (`R`, `RT`) gene sets; the disease, drug and BioPlanet sets are human only.
+The original support_data_03 has resnikbma only; the profile also computes gic and consensus. The mouse static files include the GO (`P`, `F`, `C`), KEGG (`K`) and Reactome (`R`, `RT`) gene sets; the disease, drug and BioPlanet sets are human only.
 
 ### Build a new dataset from public data
 
