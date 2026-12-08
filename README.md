@@ -9,14 +9,14 @@ A Nextflow pipeline that builds the support data that [phuEGO](https://github.co
 
 The pipeline can:
 
-- **recreate support_data_045** exactly, from its network, random networks and the GO annotation it was built from (shipped with the pipeline);
+- **recreate support_data_045 (human) and support_data_03 (mouse)** exactly, from their networks, random networks and the GO annotations they were built from (shipped with the pipeline);
 - **build a new dataset** from public data: an IntAct/OmniPath network, GO and GOA;
 - **use your own data**: your own network, random networks or GO annotation, for any species;
 - **run the original method**: SML toolkit gic with the original weighting (used for the legacy slim dataset).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/metro_map_dark.svg">
-  <img alt="phuego_support metro map: networks, GO semantic similarity and support data, for the public-data, support_data_045 and SML routes" src="docs/images/metro_map_light.svg">
+  <img alt="phuego_support metro map: networks, GO semantic similarity and support data, for the public-data, existing-dataset and SML routes" src="docs/images/metro_map_light.svg">
 </picture>
 
 ## Requirements
@@ -44,6 +44,19 @@ nextflow run haoqichen20/phuego_support -profile support_data_045,singularity,sl
     --random_networks support_data_045/networks/gic_random \
     --outdir support_data_045_rebuilt
 ```
+
+### Recreate support_data_03 (mouse)
+
+The `support_data_03` profile does the same for the mouse dataset. It selects the taxon, the GO release, the GO annotation table (`assets/uniprot_mouse_go_annotation_Apr26.tsv.gz`) and the mouse static files:
+
+```bash
+nextflow run haoqichen20/phuego_support -profile support_data_03,singularity,slurm \
+    --network support_data_03/networks/resnikbma_raw.txt \
+    --random_networks support_data_03/networks/resnikbma_random \
+    --outdir support_data_03_rebuilt
+```
+
+It computes resnikbma, the similarity type of support_data_03, and gic.
 
 ### Build a new dataset from public data
 
@@ -124,4 +137,4 @@ nf-test test --verbose     # simona (public GO), SML, and network-build profiles
 
 ## Licence
 
-GPL-3.0. The GO annotation table in `assets/` is derived from the Gene Ontology annotation (GOA) data of EMBL-EBI, distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+GPL-3.0. The GO annotation tables in `assets/` are derived from the Gene Ontology annotation (GOA) data of EMBL-EBI, distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
