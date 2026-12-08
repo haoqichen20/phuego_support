@@ -61,7 +61,7 @@ def main():
         if line.startswith("#"):
             continue
         c = line.rstrip("\n").split("\t")
-        if not (c[9].startswith(taxid) and c[10].startswith(taxid)):
+        if not (c[9].split("(")[0] == taxid and c[10].split("(")[0] == taxid):
             continue
         m = MISCORE.search(c[14])
         if not m or float(m.group(1)) < args.miscore:

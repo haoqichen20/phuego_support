@@ -64,19 +64,23 @@
                 },
                 "omnipath_enzsub_file": {
                     "type": "string",
-                    "description": "OmniPath enzsub table (URL or local path), with enzyme and substrate columns.",
-                    "default": "https://omnipathdb.org/enzsub?genesymbols=no&organisms=9606&types=phosphorylation",
+                    "description": "OmniPath enzsub table (URL or local path), with enzyme and substrate columns. Default: downloaded from OmniPath for --taxon (human, mouse or rat).",
                     "fa_icon": "fas fa-file"
+                },
+                "reviewed_only": {
+                    "type": "boolean",
+                    "description": "Keep only reviewed (Swiss-Prot) proteins in the network.",
+                    "default": true,
+                    "fa_icon": "fas fa-toggle-on"
                 },
                 "reviewed_proteins_file": {
                     "type": "string",
-                    "description": "List of reviewed (Swiss-Prot) accessions to keep (URL or local path).",
-                    "default": "https://rest.uniprot.org/uniprotkb/stream?query=organism_id:9606+AND+reviewed:true&format=list",
+                    "description": "List of reviewed (Swiss-Prot) accessions to keep (URL or local path). Default: downloaded from UniProt for --taxon.",
                     "fa_icon": "fas fa-file"
                 },
                 "taxon": {
                     "type": "integer",
-                    "description": "NCBI taxon ID used to filter IntAct and the GO annotation.",
+                    "description": "NCBI taxon ID of the species: selects the OmniPath and UniProt downloads and filters IntAct and the GO annotation.",
                     "default": 9606,
                     "minimum": 1,
                     "fa_icon": "fas fa-dna"
@@ -125,8 +129,7 @@
                 },
                 "go_annotation": {
                     "type": "string",
-                    "description": "GO annotation: a GAF (optionally gzipped) or a TSV with uniprot_id and go_id columns.",
-                    "default": "https://release.geneontology.org/2025-07-22/annotations/goa_human.gaf.gz",
+                    "description": "GO annotation: a GAF (optionally gzipped) or a TSV with uniprot_id and go_id columns. Default for human: GOA 2025-07-22. Required for other species.",
                     "fa_icon": "fas fa-file"
                 }
             }
@@ -211,8 +214,7 @@
                 },
                 "predefined_support_data": {
                     "type": "string",
-                    "description": "Folder of static files copied into the support data (gene sets, layer definitions, ID mapping).",
-                    "default": "${projectDir}/dataset/predefined_support_data",
+                    "description": "Folder of static files copied into the support data (gene sets, layer definitions, ID mapping). Default for human: the files shipped with the pipeline. Required for other species.",
                     "format": "directory-path",
                     "fa_icon": "fas fa-folder",
                     "hidden": true

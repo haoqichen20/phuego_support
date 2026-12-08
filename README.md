@@ -73,12 +73,26 @@ By default the pipeline downloads these public references at run time. Each one 
 | Reference | Parameter | Public source |
 |---|---|---|
 | IntAct interactions | `--intact_file intact-micluster.zip` | `https://ftp.ebi.ac.uk/pub/databases/intact/current/psimitab/intact-micluster.zip` |
-| OmniPath kinase-substrate interactions | `--omnipath_enzsub_file enzsub.tsv` | `https://omnipathdb.org/enzsub?genesymbols=no&organisms=9606&types=phosphorylation` |
-| Reviewed (Swiss-Prot) proteins | `--reviewed_proteins_file reviewed.txt` | `https://rest.uniprot.org/uniprotkb/stream?query=organism_id:9606+AND+reviewed:true&format=list` |
+| OmniPath kinase-substrate interactions | `--omnipath_enzsub_file enzsub.tsv` | `https://omnipathdb.org/enzsub?genesymbols=no&organisms=<taxon>&types=phosphorylation` |
+| Reviewed (Swiss-Prot) proteins | `--reviewed_proteins_file reviewed.txt` | `https://rest.uniprot.org/uniprotkb/stream?query=organism_id:<taxon>+AND+reviewed:true&format=list` |
 | GO ontology | `--go_obo go-basic.obo` | `https://release.geneontology.org/2025-07-22/ontology/go-basic.obo` |
 | GO annotation | `--go_annotation goa_human.gaf.gz` | `https://release.geneontology.org/2025-07-22/annotations/goa_human.gaf.gz` |
 
 Local copies also pin the releases you use. The container images (`community.wave.seqera.io/library/...`, listed in the `modules/` files) can be pulled once and copied to an internal registry or a Singularity cache (`singularity.cacheDir`). The nf-schema plugin can be installed beforehand so that the pipeline can run with `NXF_OFFLINE=true`.
+
+#### Another species
+
+With `--taxon`, the OmniPath interactions (human, mouse and rat) and the reviewed proteins are downloaded for that species. The GO annotation and the static files have to be given:
+
+```bash
+nextflow run haoqichen20/phuego_support -profile singularity,slurm \
+    --taxon 10090 \
+    --go_annotation goa_mouse.gaf.gz \
+    --predefined_support_data my_mouse_static_files/ \
+    --outdir support_data_mouse
+```
+
+Use `--reviewed_only false` to keep unreviewed (TrEMBL) proteins in the network.
 
 ### Bring your own data
 
@@ -87,7 +101,7 @@ Local copies also pin the releases you use. The container images (`community.wav
 | a network (tab-separated; the first two columns are UniProt accessions) | `--network my_network.tsv` |
 | random networks (`0.txt` … `999.txt`) | `--random_networks dir/` |
 | a GO annotation (GAF, or a TSV with `uniprot_id` and `go_id` columns) | `--go_annotation my_annotation.gaf.gz` |
-| another species | `--taxon <NCBI id>` plus that species' network and annotation |
+| another species | `--taxon <NCBI id>` plus that species' network, annotation and static files (`--predefined_support_data`) |
 | other similarity types | `--semsim_types gic` (any of `gic,resnikbma,consensus`) |
 
 ### The original SML method

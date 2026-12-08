@@ -23,8 +23,9 @@ params {
     intact_file: String = 'https://ftp.ebi.ac.uk/pub/databases/intact/current/psimitab/intact-micluster.zip'
     intact_miscore: Float = 0.45f
     include_omnipath_enzsub: Boolean = true
-    omnipath_enzsub_file: String = 'https://omnipathdb.org/enzsub?genesymbols=no&organisms=9606&types=phosphorylation'
-    reviewed_proteins_file: String? = 'https://rest.uniprot.org/uniprotkb/stream?query=organism_id:9606+AND+reviewed:true&format=list'
+    omnipath_enzsub_file: String?   // default: OmniPath, for --taxon
+    reviewed_only: Boolean = true
+    reviewed_proteins_file: String? // default: UniProt, for --taxon
     taxon: Integer = 9606
 
     // random networks (used when --random_networks is not given)
@@ -34,7 +35,7 @@ params {
 
     // GO
     go_obo: String = 'https://release.geneontology.org/2025-07-22/ontology/go-basic.obo'
-    go_annotation: String = 'https://release.geneontology.org/2025-07-22/annotations/goa_human.gaf.gz'
+    go_annotation: String?          // default for human: GOA 2025-07-22
 
     // similarity
     semsim_engine: String = 'simona'
@@ -49,7 +50,7 @@ params {
     zero_similarity_fill: String = 'none'
 
     // static files copied into the support data
-    predefined_support_data: String = "${projectDir}/dataset/predefined_support_data"
+    predefined_support_data: String? // default for human: dataset/predefined_support_data
 }
 
 workflow {
@@ -65,11 +66,31 @@ workflow {
         error "--semsim_engine sml computes gic only: set --semsim_types gic"
     }
 
+    // the default GO annotation and static files are human; OmniPath covers human, mouse and rat
+    def is_human = params.taxon == 9606
+    if( !is_human && !params.go_annotation ) {
+        error "--taxon ${params.taxon} needs that species' GO annotation: set --go_annotation"
+    }
+    if( !is_human && !params.predefined_support_data ) {
+        error "--taxon ${params.taxon} needs that species' static files: set --predefined_support_data"
+    }
+    if( !params.network && params.include_omnipath_enzsub && !params.omnipath_enzsub_file && !(params.taxon in [9606, 10090, 10116]) ) {
+        error "OmniPath has no data for --taxon ${params.taxon}: set --omnipath_enzsub_file, or --include_omnipath_enzsub false"
+    }
+    def omnipath_enzsub = params.omnipath_enzsub_file
+        ?: "https://omnipathdb.org/enzsub?genesymbols=no&organisms=${params.taxon}&types=phosphorylation"
+    def reviewed_proteins = params.reviewed_proteins_file
+        ?: "https://rest.uniprot.org/uniprotkb/stream?query=organism_id:${params.taxon}+AND+reviewed:true&format=list"
+    def go_annotation = params.go_annotation
+        ?: 'https://release.geneontology.org/2025-07-22/annotations/goa_human.gaf.gz'
+    def predefined_support_data = params.predefined_support_data
+        ?: "${projectDir}/dataset/predefined_support_data"
+
     def protein_network_to_weight = params.network ? file(params.network, checkIfExists: true) : null
     def network_build = [
         intact: file(params.intact_file),
-        enzsub: params.include_omnipath_enzsub ? file(params.omnipath_enzsub_file) : null,
-        reviewed: params.reviewed_proteins_file ? file(params.reviewed_proteins_file) : null,
+        enzsub: params.include_omnipath_enzsub ? file(omnipath_enzsub) : null,
+        reviewed: params.reviewed_only ? file(reviewed_proteins) : null,
         miscore: params.intact_miscore,
         taxon: params.taxon,
     ]
@@ -79,7 +100,7 @@ workflow {
     def random_network_options = [n: params.n_random_networks, per_task: params.random_networks_per_task, seed: params.random_seed]
     def go_inputs = [
         obo: file(params.go_obo),
-        annotation: file(params.go_annotation),
+        annotation: file(go_annotation),
         taxon: params.taxon,
     ]
     def similarity_options = [
@@ -91,7 +112,7 @@ workflow {
         sml_jar: file(params.sml_jar, checkIfExists: true),
     ]
     def weight_options = [normalisation: params.edge_weight_normalisation, zero_similarity_fill: params.zero_similarity_fill]
-    def predefined_support_files = file(params.predefined_support_data, checkIfExists: true)
+    def predefined_support_files = file(predefined_support_data, checkIfExists: true)
 
     // ----------------------------
     // Pipeline run

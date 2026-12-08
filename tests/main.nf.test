@@ -85,4 +85,43 @@ nextflow_pipeline {
             )
         }
     }
+
+    test("mouse: part of support_data_03 with its original values") {
+        options "-profile test,support_data_03,docker"
+        when {
+            params {
+                outdir  = "${outputDir}"
+                network = "${projectDir}/assets/test_mouse_network.tsv"
+                predefined_support_data = "${projectDir}/dataset/predefined_support_data_mouse"
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                // the fixture's third column holds the raw weights of support_data_03
+                { assert path("${outputDir}/support_data/networks/resnikbma_raw.txt").readLines() ==
+                    path("${projectDir}/assets/test_mouse_network.tsv").readLines() },
+                { assert path("${outputDir}/support_data/receptor_tf.txt").text ==
+                    path("${projectDir}/dataset/predefined_support_data_mouse/receptor_tf.txt").text }
+            )
+        }
+    }
+
+    test("another species without its GO annotation or static files stops") {
+        tag "validation"
+        options "-profile test"
+        when {
+            params {
+                outdir = "${outputDir}"
+                taxon  = 10090
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.trace.tasks().size() == 0 },
+                { assert workflow.stdout.any { l -> l.contains("set --go_annotation") } }
+            )
+        }
+    }
 }
