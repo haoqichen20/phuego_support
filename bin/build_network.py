@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Build a reference protein network from IntAct and OmniPath.
 
-The recipe reconstructed for support_data_045 (it reproduces about 97% of its edges with the
-2026-01-09 IntAct release; the original build script is not available):
+Steps:
 
 1. IntAct "micluster" (MITAB) interactions where both interactors are of the given taxon and
    intact-miscore >= the cutoff. Each interactor's UniProt accession is taken from the identifier

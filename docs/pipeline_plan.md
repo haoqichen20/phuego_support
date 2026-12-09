@@ -16,7 +16,7 @@ The pipeline has to do two things:
 
 1. **Recreate support_data_045 exactly** when given its inputs.
    - **Network:** the 045 network and its random networks come from the phuego2 IntAct build.
-   - **Similarities:** the simona scripts used for 045.
+   - **Similarities:** the support_data_045 method (simona).
 2. **Build a new dataset** from public data, or from the user's own network or GO annotation.
 
 ## Source material
@@ -24,14 +24,14 @@ The pipeline has to do two things:
 | Source | What it does | Status |
 |---|---|---|
 | `haoqichen20/phuego_support` (this repository, 2024) | SML toolkit gic for all pairs and for edge pairs; min/10 zero fill; strength normalisation | Ported as the `sml` engine |
-| 045 similarity scripts (R/simona) | GO DAG plus Swiss-Prot annotation; most specific terms per protein; 6 BMA measures plus gic; consensus mean | Reimplemented as the `simona` engine (vectorised; same formulas) |
-| 045 network weight scripts (Python) | Per-protein sim files, reference and random network weights, mean/std | Reimplemented in `write_network_weights.py` / `protein_similarity.py` |
-| Reconstruction of the 045 network (phuEGO docs, `support_data.rst`) | IntAct micluster with miscore ≥ 0.45, plus OmniPath enzsub, reviewed proteins, largest connected component | `build_network.py` (optional step) |
+| 045 similarity method (R/simona) | GO DAG plus Swiss-Prot annotation; most specific terms per protein; 6 BMA measures plus gic; consensus mean | Reimplemented as the `simona` engine (vectorised; same formulas) |
+| 045 network weights (Python) | Per-protein sim files, reference and random network weights, mean/std | Reimplemented in `write_network_weights.py` / `protein_similarity.py` |
+| 045 network (phuEGO docs, `support_data.rst`) | IntAct micluster with miscore ≥ 0.45, plus OmniPath enzsub, reviewed proteins, largest connected component | `build_network.py` (optional step) |
 
 **Audit (blockers):**
 
 - The GO annotation table 045 was built from (`swissprot_ids_go_annotation_Nov25.tsv`) ships in `assets/`. With GO 2025-07-22 it rebuilds the 045 GO objects exactly.
-- The 045 network was built by a script that isn't available. The build step reproduces 97% of its edges, so exact recreation uses `--network` together with `--random_networks`.
+- Exact recreation of an existing dataset uses its network and random networks (`--network`, `--random_networks`).
 
 ## Data flow
 
@@ -76,34 +76,34 @@ The pipeline has to do two things:
 | `network` | old `params.network_path` | none | surface | user network (2+ columns; extra columns ignored) |
 | `random_networks` | 045 recreation | none | surface | reuse existing nulls for byte-identical weights |
 | `outdir` | old `supportDataDir` | none | surface | nf-core convention |
-| `build_network` | 045 reconstruction | `false` | surface | optional IntAct and OmniPath build |
-| `intact_file` | reconstruction | IntAct `current` micluster URL | surface | pin a release or give a local file (offline clusters) |
+| `build_network` | network build | `false` | surface | optional IntAct and OmniPath build |
+| `intact_file` | network build | IntAct `current` micluster URL | surface | pin a release or give a local file (offline clusters) |
 | `intact_miscore` | "045" | `0.45` | surface | defines the network |
-| `include_omnipath_enzsub` / `omnipath_enzsub_file` | reconstruction | `true` / OmniPath enzsub URL (phosphorylation) | surface | kinase–substrate edges |
-| `reviewed_proteins_file` | reconstruction | UniProt REST list URL | surface | Swiss-Prot restriction |
+| `include_omnipath_enzsub` / `omnipath_enzsub_file` | network build | `true` / OmniPath enzsub URL (phosphorylation) | surface | kinase–substrate edges |
+| `reviewed_proteins_file` | network build | UniProt REST list URL | surface | Swiss-Prot restriction |
 | `taxon` | old `species_ID` | `9606` | surface | IntAct, OmniPath and GAF filters |
 | `n_random_networks` | old `0..999` | `1000` | surface | phuEGO expects 1,000 |
 | `random_seed` | new (old was unseeded) | `1` | surface | reproducible nulls |
 | `random_networks_per_task` | new | `50` | surface | scheduling granularity |
-| `go_obo` | 045 scripts, old `Fetch_obo` | go-basic 2025-07-22 URL | surface | release used for 045 |
-| `go_annotation` | 045 scripts, old `Fetch_uniprot` | GO 2025-07-22 `goa_human.gaf.gz` URL | surface | GAF or 2-column TSV |
+| `go_obo` | 045 method, old `Fetch_obo` | go-basic 2025-07-22 URL | surface | release used for 045 |
+| `go_annotation` | 045 method, old `Fetch_uniprot` | GO 2025-07-22 `goa_human.gaf.gz` URL | surface | GAF or 2-column TSV |
 | `semsim_engine` | user decision | `simona` | surface | `sml` keeps the old method |
 | `semsim_types` | 045 | `gic,resnikbma,consensus` | surface | which `<ss>` to build |
-| `consensus_measures` | 045 scripts | 6 BMA term measures plus GIC | surface | consensus definition |
+| `consensus_measures` | 045 method | 6 BMA term measures plus GIC | surface | consensus definition |
 | `proteins_per_task` | new | `250` | surface | scheduling granularity |
-| `edge_weight_normalisation` | 045 scripts vs old `normalization.py` | `degree` | surface | `strength` is legacy |
+| `edge_weight_normalisation` | 045 method vs old `normalization.py` | `degree` | surface | `strength` is legacy |
 | `zero_similarity_fill` | old `calculate_min.py` | `none` | surface | `min_over_10` is legacy |
 | `sml_xml_template` | old `params.xml_template_path` | `assets/sml-xmlconf_gic.xml` | surface | SML measure definition |
 | `predefined_support_data` | old dataset folder | `dataset/predefined_support_data` | surface | static files |
-| IC method `IC_annotation`, relations `is_a,part_of`, rounding to 4 decimals | 045 scripts | fixed | pin | part of the 045 definition |
-| Self-similarity 1 | 045 scripts | fixed | pin | phuEGO expects it |
+| IC method `IC_annotation`, relations `is_a,part_of`, rounding to 4 decimals | 045 method | fixed | pin | part of the 045 definition |
+| Self-similarity 1 | 045 method | fixed | pin | phuEGO expects it |
 | executor, container engine | n/a | n/a | profile | `docker`, `singularity`, `slurm`, `test` |
 
 ## Selected tools
 
 | Step | Tool | Why |
 |---|---|---|
-| GO DAG, term measures, IC | simona 1.8.1 (R 4.5) | the 045 values were computed with it; exact match confirmed |
+| GO DAG, term measures, IC | simona 1.8.1 (R 4.5) | the support_data_045 method |
 | Pair aggregation (BMA, GIC, consensus) | NumPy (vectorised) | user decision: fast engine, same formulas as simona |
 | Networks (random, LCC) | python-igraph | the old pipeline's generator (`Degree_Sequence`, method `vl`) |
 | Legacy gic | SML toolkit 0.9.4c (Java) | the old engine, kept as an option |
@@ -128,4 +128,4 @@ No nf-core modules exist for simona, the SML toolkit or phuEGO-specific network 
 | `community.wave.seqera.io/library/bioconductor-simona_r-base_python_numpy_pruned:5a5409282f25a33b` (simona 1.8.1, R 4.5, numpy 2.3.5, pandas 2.3.3, python-igraph 0.11.9) | GO, term matrices, protein similarity, networks | verified: rows identical to support_data_045 on a 200-protein sub-network (40,000 pairs × 3 types) and raw weights identical on its 1,123 edges |
 | `community.wave.seqera.io/library/openjdk_python_numpy_pandas:b4198c7d9eac5e0e` (OpenJDK 17, numpy, pandas) | SML toolkit jar (staged from `assets/`) | verified with the `test_sml` profile |
 
-**Finding during verification.** Simona's `Sim_XGraSM_2013` is not a pure term-pair measure. When the same term appears in both proteins' sets, the term itself is left out of the common ancestors, because no other term passed descends from it. `term_similarity.R` reproduces this on the matrix diagonal. Without that fix, consensus matched only 41% of pairs.
+**Note.** Simona's `Sim_XGraSM_2013` is not a pure term-pair measure. When the same term appears in both proteins' sets, the term itself is left out of the common ancestors, because no other term passed descends from it. `term_similarity.R` reproduces this on the matrix diagonal. Without that fix, consensus matched only 41% of pairs.
