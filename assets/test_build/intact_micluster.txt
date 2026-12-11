@@ -1,0 +1,9 @@
+#ID(s) interactor A	ID(s) interactor B	Alt. ID(s) A	Alt. ID(s) B	c4	c5	c6	c7	c8	c9	c10	c11	c12	c13	c14
+uniprotkb:P04637	uniprotkb:Q00987	-	-	-	-	-	-	-	taxid:9606(human)	taxid:9606(human)	-	-	-	author score:A|intact-miscore:0.6
+uniprotkb:Q00987	uniprotkb:P06493-2	-	-	-	-	-	-	-	taxid:9606(human)	taxid:9606(human)	-	-	-	author score:A|intact-miscore:0.45
+intact:EBI-1	uniprotkb:P24941	uniprotkb:P06493	-	-	-	-	-	-	taxid:9606(human)	taxid:9606(human)	-	-	-	author score:A|intact-miscore:0.6
+uniprotkb:P24941	uniprotkb:P38936	-	-	-	-	-	-	-	taxid:9606(human)	taxid:9606(human)	-	-	-	author score:A|intact-miscore:0.44
+uniprotkb:P38936	uniprotkb:P38398	-	-	-	-	-	-	-	taxid:9606(human)	taxid:10090(mouse)	-	-	-	author score:A|intact-miscore:0.6
+uniprotkb:P04637	uniprotkb:P04637	-	-	-	-	-	-	-	taxid:9606(human)	taxid:9606(human)	-	-	-	author score:A|intact-miscore:0.6
+uniprotkb:P31749	uniprotkb:P42345	-	-	-	-	-	-	-	taxid:9606(human)	taxid:9606(human)	-	-	-	author score:A|intact-miscore:0.6
+uniprotkb:P04637	uniprotkb:Q99999	-	-	-	-	-	-	-	taxid:9606(human)	taxid:9606(human)	-	-	-	author score:A|intact-miscore:0.6

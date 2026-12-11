@@ -1,0 +1,128 @@
+nextflow_pipeline {
+
+    name "phuego_support end to end"
+    script "../main.nf"
+    tag "pipeline"
+
+    def checkSupportData = { String dir, List<String> types, int nProteins, int nRandom ->
+        ['pfam_domains.txt', 'receptor_tf.txt', 'uniprot_to_gene.tab', 'intact', 'proteome'].each { f ->
+            assert file("${dir}/${f}").exists() : "missing ${f}"
+        }
+        types.each { t ->
+            assert file("${dir}/networks/${t}.txt").exists()
+            assert file("${dir}/networks/${t}_raw.txt").exists()
+            assert file("${dir}/networks/${t}_random").listFiles().size() == nRandom
+            def rows = file("${dir}/${t}_sim").listFiles()
+            assert rows.size() == nProteins
+            // each row: e1 e2 <t>_sim header, one line per protein, self-similarity 1
+            def first = rows.sort { r -> r.name }[0]
+            def lines = first.readLines()
+            assert lines[0] == "e1\te2\t${t}_sim"
+            assert lines.size() == nProteins + 1
+            def protein = first.name.replace('.txt', '')
+            assert lines.find { l -> l.startsWith("${protein}\t${protein}\t") }.endsWith("\t1.0")
+            // mean|std file in phuEGO's format
+            def meanStd = file("${dir}/${t}_mean_std.txt").readLines()
+            assert meanStd[0] == "protein\t${t}"
+            assert meanStd.size() == nProteins + 1
+            assert meanStd[1] ==~ /^\S+\t[0-9.e-]+\|[0-9.e-]+$/
+        }
+    }
+
+    test("simona engine on the toy network with public GO data") {
+        options "-profile test,docker"
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                { checkSupportData("${outputDir}/support_data", ['gic', 'resnikbma', 'consensus'], 50, 10) },
+                { assert path("${outputDir}/pipeline_info/software_versions.yml").text.contains('simona: 1.8.1') },
+                // seeded random networks are reproducible
+                { assert snapshot(
+                    path("${outputDir}/support_data/networks/gic_random/0.txt"),
+                    path("${outputDir}/support_data/gic_mean_std.txt"),
+                    path("${outputDir}/support_data/consensus_mean_std.txt")
+                ).match() }
+            )
+        }
+    }
+
+    test("original SML engine with legacy weighting") {
+        options "-profile test_sml,docker"
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                { checkSupportData("${outputDir}/support_data", ['gic'], 50, 10) },
+                { assert !file("${outputDir}/support_data/resnikbma_sim").exists() }
+            )
+        }
+    }
+
+    test("network built from IntAct and OmniPath fixtures") {
+        options "-profile test_build,docker"
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                // miscore, taxon, self-interaction, reviewed, complex and connected-component filters
+                { assert path("${outputDir}/pipeline_info/reference_network.tsv").readLines() == [
+                    "P04637\tQ00987", "P06493\tP24941", "P06493\tQ00987", "P24941\tP46527"
+                ] },
+                { checkSupportData("${outputDir}/support_data", ['gic', 'resnikbma', 'consensus'], 5, 2) }
+            )
+        }
+    }
+
+    test("mouse: part of support_data_03 with its original values") {
+        options "-profile test,support_data_03,docker"
+        when {
+            params {
+                outdir  = "${outputDir}"
+                network = "${projectDir}/assets/test_mouse_network.tsv"
+                predefined_support_data = "${projectDir}/dataset/predefined_support_data_mouse"
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                // the fixture's third column holds the raw weights of support_data_03
+                { assert path("${outputDir}/support_data/networks/resnikbma_raw.txt").readLines() ==
+                    path("${projectDir}/assets/test_mouse_network.tsv").readLines() },
+                { assert path("${outputDir}/support_data/receptor_tf.txt").text ==
+                    path("${projectDir}/dataset/predefined_support_data_mouse/receptor_tf.txt").text },
+                { checkSupportData("${outputDir}/support_data", ['gic', 'resnikbma', 'consensus'], 40, 10) }
+            )
+        }
+    }
+
+    test("another species without its GO annotation or static files stops") {
+        tag "validation"
+        options "-profile test"
+        when {
+            params {
+                outdir = "${outputDir}"
+                taxon  = 10090
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.trace.tasks().size() == 0 },
+                { assert workflow.stdout.any { l -> l.contains("set --go_annotation") } }
+            )
+        }
+    }
+}
