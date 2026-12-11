@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0
+## 2.0.0 - 2026-12-11
 
 The pipeline was rewritten for Nextflow 26.04: strict syntax, typed processes and workflow outputs.
 
